@@ -11,6 +11,7 @@ import {
 } from '@/systems/BombSystem';
 import { VictorySystem } from '@/systems/VictorySystem';
 import { MatchState } from '@/systems/MatchState';
+import { pickBombSiteForTerrorists } from '@/systems/BombSitePick';
 import {
   AIContext,
   BombState,
@@ -63,7 +64,10 @@ export class GameScene extends Phaser.Scene {
 
     this.runAI(dt);
 
-    if (this.bombState === BombState.Planted) {
+    if (
+      this.bombState === BombState.Planted ||
+      this.bombState === BombState.Defusing
+    ) {
       this.bombCountdown = Math.max(0, this.bombCountdown - dt);
       if (this.bombCountdown <= 0) {
         this.triggerBombExplosion('倒计时结束');
@@ -117,8 +121,6 @@ export class GameScene extends Phaser.Scene {
     const tSpawn = GAME_CONFIG.spawnPoints.terrorist;
     const ctSpawn = GAME_CONFIG.spawnPoints.counterTerrorist;
     this.roundTimeRemaining = GAME_CONFIG.roundDurationSec;
-    this.targetBombSite =
-      this.match.roundIndex % 2 === 1 ? 'A' : 'B';
     this.bombState = BombState.Idle;
     this.bombSite = null;
     this.plantProgress = 0;
@@ -133,10 +135,12 @@ export class GameScene extends Phaser.Scene {
       createSpawnedUnit(Team.CounterTerrorist, i, ctSpawn.x, ctSpawn.y),
     );
 
+    this.targetBombSite = pickBombSiteForTerrorists(this.terrorists);
+
     this.refreshUnitMarkers();
     this.drawBombOverlay();
     this.statusText.setText(
-      `${this.match.getRoundLabel()} 开始 · ${this.match.getScoreLine()} · 目标 ${this.targetBombSite} 点`,
+      `${this.match.getRoundLabel()} 开始 · ${this.match.getScoreLine()} · T 目标 ${this.targetBombSite} 点（距匪徒最近）`,
     );
     this.updateHud();
   }
@@ -188,7 +192,7 @@ export class GameScene extends Phaser.Scene {
         this.bombState = BombState.Defused;
         this.defuseProgress = GAME_CONFIG.defuseDurationSec;
         this.statusText.setText('警方拆弹成功');
-        this.checkVictory();
+        // 胜负由 update 末尾统一 checkVictory，避免重复计分
       }
     } else if (this.bombState === BombState.Defusing && !anyDefusing) {
       this.bombState = BombState.Planted;
@@ -387,6 +391,13 @@ export class GameScene extends Phaser.Scene {
     this.startNewRound();
   }
 
+  private isBombArmed(): boolean {
+    return (
+      this.bombState === BombState.Planted ||
+      this.bombState === BombState.Defusing
+    );
+  }
+
   private simulatePlant(): void {
     if (this.roundEnded) return;
     this.bombState = BombState.Planted;
@@ -398,8 +409,8 @@ export class GameScene extends Phaser.Scene {
 
   private simulateExplode(): void {
     if (this.roundEnded) return;
-    if (this.bombState !== BombState.Planted) {
-      this.statusText.setText('需先安装炸弹后才能爆炸');
+    if (!this.isBombArmed()) {
+      this.statusText.setText('需先安装炸弹后才能爆炸（拆弹中也可引爆）');
       return;
     }
     this.triggerBombExplosion('手动模拟');
@@ -407,6 +418,12 @@ export class GameScene extends Phaser.Scene {
 
   private triggerBombExplosion(source: string): void {
     if (this.roundEnded || this.bombState === BombState.Exploded) return;
+    if (
+      this.bombState !== BombState.Planted &&
+      this.bombState !== BombState.Defusing
+    ) {
+      return;
+    }
 
     const center = getBombExplosionCenter(this.bombSite);
     this.bombState = BombState.Exploded;
@@ -438,7 +455,7 @@ export class GameScene extends Phaser.Scene {
 
   private simulateDefuse(): void {
     if (this.roundEnded) return;
-    if (this.bombState !== BombState.Planted) {
+    if (!this.isBombArmed()) {
       this.statusText.setText('当前没有已安装的炸弹');
       return;
     }
@@ -499,6 +516,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private checkVictory(): void {
+    if (this.roundEnded) return;
+
     const result = VictorySystem.evaluate(this.getSnapshot());
     if (!result || !result.winner) return;
 
