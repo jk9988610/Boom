@@ -1,75 +1,57 @@
 # Boom — 2D 爆破模式射击游戏
 
-技术栈：**TypeScript + Phaser 3 + Capacitor**，在 Termux 中通过 Gradle 打包 APK。
+技术栈：**TypeScript + Phaser 3**（前期浏览器验证；APK 打包后续再启用）。
 
-## 快速开始
+## 前期工作流程
 
-### 环境要求
+完整步骤见 **[docs/DEV_WORKFLOW.md](./docs/DEV_WORKFLOW.md)**。
 
-- Node.js 18+
-- Java 17+
-- Android SDK（`ANDROID_HOME` 已配置）
-- Termux 或任意 Linux/macOS 开发机
-
-### 本地 / Termux 开发
+### 三步速览
 
 ```bash
-git clone <你的仓库>
-cd boom
-npm install
-npm run dev          # 浏览器调试 http://localhost:5173
-npm run build        # 产出 dist/
+git pull origin main
+npm install          # 仅首次或依赖变更后
+npm run dev          # http://localhost:5173
 ```
 
-### 打包 APK（Termux）
+在浏览器中 **横屏** 打开（建议 1280×720 逻辑分辨率，自动缩放适配屏幕）。
 
-```bash
-npm run cap:sync     # build + 同步到 android/
-cd android
-./gradlew assembleDebug
-# APK: android/app/build/outputs/apk/debug/app-debug.apk
-```
+### 日常循环
 
-Release 包需配置签名，见 [Capacitor Android 文档](https://capacitorjs.com/docs/android)。
+1. **Cursor / GitHub** 修改 `src/` 下代码并 push
+2. **本地** `git pull` 拉取
+3. **`npm run dev`** 浏览器看效果（Vite 热更新，改代码自动刷新）
+4. 满意后合并到 `main`
 
-## GitHub Pages 热更新
-
-1. 将 `npm run build` 的 `dist/` 部署到 GitHub Pages（如 `gh-pages` 分支或 Actions）。
-2. 在 `capacitor.config.ts` 中配置 `server.url` 指向 Pages 地址。
-3. 重新 `npm run cap:sync` 并打包 APK。
-
-此后更新游戏逻辑只需推送 Web 资源到 Pages，**无需重新安装 APK**（需网络）。
+当前阶段 **不做 APK**，不部署 Pages。
 
 ## 项目结构
 
 ```
 src/
-  config/       # 回合时长、炸弹点等常量
-  scenes/       # Phaser 场景（菜单、对局）
-  systems/      # 胜利判定等纯逻辑
-  types/        # 类型定义
+  config/       # 地图尺寸、回合时长、炸弹点
+  scenes/       # 菜单、对局（观战）
+  systems/      # 胜利判定、炸弹爆炸
+  types/
 docs/
-  GAME_DESIGN.md  # 玩法与待定规则
+  DEV_WORKFLOW.md   # 前期开发流程
+  GAME_DESIGN.md    # 玩法规则
 ```
 
-## 胜利条件（摘要）
+## 当前玩法要点
 
-| 匪徒胜 | 警方胜 |
-|--------|--------|
-| 炸弹爆炸 | 成功拆弹 |
-| 歼灭所有警方 | 歼灭所有匪徒（炸弹未装时立即胜） |
-| | 时间耗尽且炸弹未装好 |
+- **玩家**：观战（指挥体系后续再做）
+- **地图**：固定单图，1280×720 横屏
+- **炸弹爆炸**：安装后倒计时结束或触发爆炸 → **双方全灭**，匪徒判胜
+- **歼灭**：双向成立（警方/匪徒全灭各有一种胜条件）
 
-**双向歼灭**已纳入 `VictorySystem`；炸弹已装后匪徒全灭的规则见 `docs/GAME_DESIGN.md` 待讨论项。
+详见 [docs/GAME_DESIGN.md](./docs/GAME_DESIGN.md)。
 
 ## 路线图
 
 - [x] 技术选型与工程骨架
-- [x] 胜利条件原型与调试按钮
-- [ ] 地图与碰撞
-- [ ] 单位移动、射击、伤害
-- [ ] AI：寻路、交战、装弹/拆弹
-- [ ] 回合流程与 UI
-- [ ] 音效与美术资源
-
-详细设计见 [docs/GAME_DESIGN.md](./docs/GAME_DESIGN.md)。
+- [x] 观战模式 + 胜利条件原型
+- [ ] AI 移动、射击、装弹/拆弹
+- [ ] 地图碰撞与战斗
+- [ ] 指挥体系（远期）
+- [ ] APK 打包（远期）

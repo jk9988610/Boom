@@ -18,7 +18,7 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(width / 2, height * 0.38, '2D 爆破模式 · 5v5', {
+      .text(width / 2, height * 0.38, '观战模式 · 5v5 爆破', {
         fontFamily: 'monospace',
         fontSize: '22px',
         color: '#8b949e',
@@ -26,7 +26,7 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const hint = this.add
-      .text(width / 2, height * 0.52, '点击任意处开始（原型）', {
+      .text(width / 2, height * 0.52, '点击开始观战（原型）', {
         fontFamily: 'monospace',
         fontSize: '20px',
         color: '#58a6ff',
@@ -53,7 +53,7 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(width / 2, height * 0.78, 'Phaser 3 + Capacitor · TypeScript', {
+      .text(width / 2, height * 0.78, '1280×720 横屏 · 浏览器本地运行', {
         fontFamily: 'monospace',
         fontSize: '14px',
         color: '#484f58',

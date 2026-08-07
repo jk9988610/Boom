@@ -11,28 +11,27 @@ import {
  * 胜利条件判定 — 双向歼灭 + 爆破模式规则
  *
  * 匪徒（T）胜利：
- *  1. 炸弹爆炸
- *  2. 歼灭所有警方（双向成立）
+ *  1. 炸弹爆炸（爆炸会消灭双方全部单位）
+ *  2. 歼灭所有警方
  *
  * 警方（CT）胜利：
  *  1. 成功拆除炸弹
- *  2. 歼灭所有匪徒（双向成立）
+ *  2. 歼灭所有匪徒（炸弹未安装完成时）
  *  3. 回合时间结束且炸弹尚未安装完成
  *
- * 待讨论（见 docs/GAME_DESIGN.md）：
- *  - 炸弹已安装后匪徒被全歼：是否 CT 自动胜，或仍需拆弹/等爆炸
+ * 炸弹已装 + 匪徒全灭：回合继续，警方须拆弹或等爆炸（方案 A）
  */
 export class VictorySystem {
   static evaluate(snapshot: RoundSnapshot): RoundResult | null {
     const aliveT = snapshot.terrorists.filter((u) => u.alive).length;
     const aliveCT = snapshot.counterTerrorists.filter((u) => u.alive).length;
 
-    // 炸弹已爆炸 → 匪徒胜
+    // 炸弹已爆炸 → 匪徒胜（双方已在爆炸时全灭）
     if (snapshot.bombState === BombState.Exploded) {
       return VictorySystem.result(
         Team.Terrorist,
         RoundEndReason.BombExploded,
-        '炸弹爆炸，匪徒胜利',
+        '炸弹爆炸，双方全灭，匪徒胜利',
       );
     }
 
@@ -45,7 +44,7 @@ export class VictorySystem {
       );
     }
 
-    // 双向歼灭：警方全灭 → 匪徒胜（无论炸弹状态）
+    // 双向歼灭：警方全灭 → 匪徒胜
     if (aliveCT === 0 && snapshot.counterTerrorists.length > 0) {
       return VictorySystem.result(
         Team.Terrorist,
@@ -54,10 +53,9 @@ export class VictorySystem {
       );
     }
 
-    // 双向歼灭：匪徒全灭 → 警方胜（若炸弹未安装；已安装见设计文档待定规则）
+    // 双向歼灭：匪徒全灭 → 警方胜（炸弹已装则回合继续）
     if (aliveT === 0 && snapshot.terrorists.length > 0) {
       if (snapshot.bombState === BombState.Planted) {
-        // 默认：炸弹已装且匪徒全灭，警方仍需拆弹或等爆炸 — 本回合不结束
         return null;
       }
       return VictorySystem.result(
@@ -67,16 +65,12 @@ export class VictorySystem {
       );
     }
 
-    // 炸弹倒计时归零
+    // 炸弹倒计时归零 → 由 GameScene 触发爆炸后再判定
     if (
       snapshot.bombState === BombState.Planted &&
       snapshot.bombCountdownSec <= 0
     ) {
-      return VictorySystem.result(
-        Team.Terrorist,
-        RoundEndReason.BombExploded,
-        '炸弹爆炸，匪徒胜利',
-      );
+      return null;
     }
 
     // 回合时间耗尽且炸弹未装好

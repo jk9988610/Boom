@@ -1,8 +1,7 @@
-/** 回合与地图相关常量 */
+/** 固定横屏逻辑分辨率（与 Phaser 画布一致，单张固定地图） */
 export const GAME_CONFIG = {
-  /** 地图逻辑尺寸（像素） */
-  mapWidth: 1600,
-  mapHeight: 1200,
+  mapWidth: 1280,
+  mapHeight: 720,
 
   /** 每方人数 */
   teamSize: 5,
@@ -19,10 +18,10 @@ export const GAME_CONFIG = {
   /** 拆除炸弹所需时间（秒） */
   defuseDurationSec: 5,
 
-  /** 炸弹点 A / B 坐标（逻辑坐标，后续地图编辑器可替换） */
+  /** 炸弹点 A / B（固定地图坐标） */
   bombSites: {
-    A: { x: 400, y: 600, label: 'A' },
-    B: { x: 1200, y: 600, label: 'B' },
+    A: { x: 320, y: 360, label: 'A' },
+    B: { x: 960, y: 360, label: 'B' },
   } as const,
 } as const;
 

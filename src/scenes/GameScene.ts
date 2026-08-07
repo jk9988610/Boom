@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_CONFIG } from '@/config/gameConfig';
+import { killAllUnits } from '@/systems/BombSystem';
 import { VictorySystem } from '@/systems/VictorySystem';
 import {
   BombState,
@@ -9,8 +10,8 @@ import {
 } from '@/types/game';
 
 /**
- * 游戏主场景 — 当前为规则验证原型
- * 后续：地图、单位实体、AI、射击、装弹/拆弹交互
+ * 对局场景 — 观战模式（玩家不操作单位，仅观看 AI 对战）
+ * 调试按钮仅用于原型阶段验证规则。
  */
 export class GameScene extends Phaser.Scene {
   private roundTimeRemaining: number = GAME_CONFIG.roundDurationSec;
@@ -23,6 +24,7 @@ export class GameScene extends Phaser.Scene {
   private terrorists: UnitState[] = [];
   private counterTerrorists: UnitState[] = [];
 
+  private unitMarkers!: Phaser.GameObjects.Graphics;
   private hudText!: Phaser.GameObjects.Text;
   private statusText!: Phaser.GameObjects.Text;
   private roundEnded = false;
@@ -33,7 +35,9 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     this.initUnits();
-    this.drawMapPlaceholder();
+    this.drawMap();
+    this.unitMarkers = this.add.graphics();
+    this.refreshUnitMarkers();
     this.createHud();
     this.createDebugControls();
   }
@@ -46,6 +50,10 @@ export class GameScene extends Phaser.Scene {
 
     if (this.bombState === BombState.Planted) {
       this.bombCountdown = Math.max(0, this.bombCountdown - dt);
+      if (this.bombCountdown <= 0) {
+        this.triggerBombExplosion('倒计时结束');
+        return;
+      }
     }
 
     this.checkVictory();
@@ -53,69 +61,77 @@ export class GameScene extends Phaser.Scene {
   }
 
   private initUnits(): void {
-    this.terrorists = Array.from({ length: GAME_CONFIG.teamSize }, (_, i) => ({
+    const { mapWidth, mapHeight, teamSize } = GAME_CONFIG;
+
+    this.terrorists = Array.from({ length: teamSize }, (_, i) => ({
       id: `t-${i}`,
       team: Team.Terrorist,
-      x: 200 + i * 40,
-      y: 300,
+      x: 140 + i * 44,
+      y: mapHeight * 0.35 + (i % 2) * 70,
       alive: true,
     }));
 
-    this.counterTerrorists = Array.from(
-      { length: GAME_CONFIG.teamSize },
-      (_, i) => ({
-        id: `ct-${i}`,
-        team: Team.CounterTerrorist,
-        x: 200 + i * 40,
-        y: 900,
-        alive: true,
-      }),
-    );
+    this.counterTerrorists = Array.from({ length: teamSize }, (_, i) => ({
+      id: `ct-${i}`,
+      team: Team.CounterTerrorist,
+      x: mapWidth - 140 - i * 44,
+      y: mapHeight * 0.35 + (i % 2) * 70,
+      alive: true,
+    }));
   }
 
-  private drawMapPlaceholder(): void {
+  private drawMap(): void {
+    const { mapWidth, mapHeight } = GAME_CONFIG;
     const g = this.add.graphics();
 
-    // 地面
     g.fillStyle(0x161b22, 1);
-    g.fillRect(0, 0, GAME_CONFIG.mapWidth, GAME_CONFIG.mapHeight);
+    g.fillRect(0, 0, mapWidth, mapHeight);
 
-    // 炸弹点 A / B
+    // 中线分隔（固定单图视觉参考）
+    g.lineStyle(2, 0x30363d, 0.6);
+    g.lineBetween(mapWidth / 2, 80, mapWidth / 2, mapHeight - 80);
+
     const siteA = GAME_CONFIG.bombSites.A;
     const siteB = GAME_CONFIG.bombSites.B;
 
     g.fillStyle(0x238636, 0.35);
-    g.fillCircle(siteA.x, siteA.y, 80);
-    g.fillCircle(siteB.x, siteB.y, 80);
+    g.fillCircle(siteA.x, siteA.y, 56);
+    g.fillCircle(siteB.x, siteB.y, 56);
 
     this.add
-      .text(siteA.x, siteA.y - 100, '炸弹点 A', {
+      .text(siteA.x, siteA.y - 72, '炸弹点 A', {
         fontFamily: 'monospace',
-        fontSize: '18px',
+        fontSize: '16px',
         color: '#3fb950',
       })
       .setOrigin(0.5);
 
     this.add
-      .text(siteB.x, siteB.y - 100, '炸弹点 B', {
+      .text(siteB.x, siteB.y - 72, '炸弹点 B', {
         fontFamily: 'monospace',
-        fontSize: '18px',
+        fontSize: '16px',
         color: '#3fb950',
       })
       .setOrigin(0.5);
 
-    // 单位占位圆点
+    this.add
+      .text(mapWidth / 2, mapHeight - 28, '1280 × 720 固定横屏地图', {
+        fontFamily: 'monospace',
+        fontSize: '12px',
+        color: '#484f58',
+      })
+      .setOrigin(0.5);
+  }
+
+  private refreshUnitMarkers(): void {
+    this.unitMarkers.clear();
+
     for (const u of [...this.terrorists, ...this.counterTerrorists]) {
+      if (!u.alive) continue;
       const color = u.team === Team.Terrorist ? 0xf85149 : 0x58a6ff;
-      g.fillStyle(color, 1);
-      g.fillCircle(u.x, u.y, 14);
+      this.unitMarkers.fillStyle(color, 1);
+      this.unitMarkers.fillCircle(u.x, u.y, 12);
     }
-
-    this.cameras.main.setBounds(0, 0, GAME_CONFIG.mapWidth, GAME_CONFIG.mapHeight);
-    this.cameras.main.centerOn(
-      GAME_CONFIG.mapWidth / 2,
-      GAME_CONFIG.mapHeight / 2,
-    );
   }
 
   private createHud(): void {
@@ -124,7 +140,7 @@ export class GameScene extends Phaser.Scene {
     this.hudText = this.add
       .text(16, 16, '', {
         fontFamily: 'monospace',
-        fontSize: '16px',
+        fontSize: '15px',
         color: '#f0f6fc',
         backgroundColor: '#21262d',
         padding: { x: 12, y: 8 },
@@ -133,7 +149,7 @@ export class GameScene extends Phaser.Scene {
       .setDepth(100);
 
     this.statusText = this.add
-      .text(width / 2, 16, '原型：用下方按钮模拟事件', {
+      .text(width / 2, 16, '观战模式 · 调试按钮验证规则', {
         fontFamily: 'monospace',
         fontSize: '14px',
         color: '#8b949e',
@@ -157,17 +173,17 @@ export class GameScene extends Phaser.Scene {
     ];
 
     const startX = 16;
-    const y = height - 56;
+    const y = height - 48;
 
     buttons.forEach((btn, i) => {
-      const x = startX + i * 130;
+      const x = startX + i * 128;
       const text = this.add
         .text(x, y, btn.label, {
           fontFamily: 'monospace',
-          fontSize: '13px',
+          fontSize: '12px',
           color: '#c9d1d9',
           backgroundColor: '#30363d',
-          padding: { x: 8, y: 6 },
+          padding: { x: 6, y: 5 },
         })
         .setScrollFactor(0)
         .setDepth(101)
@@ -183,14 +199,41 @@ export class GameScene extends Phaser.Scene {
     this.bombSite = 'A';
     this.plantProgress = GAME_CONFIG.plantDurationSec;
     this.bombCountdown = GAME_CONFIG.bombTimerSec;
-    this.statusText.setText('炸弹已安装在 A 点，倒计时开始');
+    this.statusText.setText('炸弹已安装在 A 点，30s 倒计时开始');
   }
 
   private simulateExplode(): void {
     if (this.roundEnded) return;
+    if (this.bombState !== BombState.Planted) {
+      this.statusText.setText('需先安装炸弹后才能爆炸');
+      return;
+    }
+    this.triggerBombExplosion('手动模拟');
+  }
+
+  private triggerBombExplosion(source: string): void {
+    if (this.roundEnded || this.bombState === BombState.Exploded) return;
+
     this.bombState = BombState.Exploded;
-    this.statusText.setText('模拟：炸弹爆炸');
+    this.bombCountdown = 0;
+    killAllUnits(this.terrorists, this.counterTerrorists);
+    this.refreshUnitMarkers();
+
+    // 爆炸闪光
+    const flash = this.add.graphics();
+    flash.fillStyle(0xf85149, 0.55);
+    flash.fillRect(0, 0, GAME_CONFIG.mapWidth, GAME_CONFIG.mapHeight);
+    flash.setDepth(50);
+    this.tweens.add({
+      targets: flash,
+      alpha: 0,
+      duration: 600,
+      onComplete: () => flash.destroy(),
+    });
+
+    this.statusText.setText(`${source}：炸弹爆炸，双方全灭`);
     this.checkVictory();
+    this.updateHud();
   }
 
   private simulateDefuse(): void {
@@ -200,7 +243,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.bombState = BombState.Defused;
-    this.statusText.setText('模拟：警方拆弹成功');
+    this.statusText.setText('警方拆弹成功');
     this.checkVictory();
   }
 
@@ -209,8 +252,9 @@ export class GameScene extends Phaser.Scene {
     const units =
       team === Team.Terrorist ? this.terrorists : this.counterTerrorists;
     units.forEach((u) => (u.alive = false));
+    this.refreshUnitMarkers();
     this.statusText.setText(
-      team === Team.Terrorist ? '模拟：匪徒全灭' : '模拟：警方全灭',
+      team === Team.Terrorist ? '匪徒全灭' : '警方全灭',
     );
     this.checkVictory();
   }
@@ -253,7 +297,7 @@ export class GameScene extends Phaser.Scene {
 
     this.hudText.setText(
       [
-        `回合 ${this.roundTimeRemaining.toFixed(1)}s`,
+        `观战 · 回合 ${this.roundTimeRemaining.toFixed(1)}s`,
         `T ${aliveT}/${GAME_CONFIG.teamSize}  CT ${aliveCT}/${GAME_CONFIG.teamSize}`,
         bombLine,
       ].join('\n'),
