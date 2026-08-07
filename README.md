@@ -8,6 +8,10 @@
 npm run dev          # http://localhost:5173，横屏观看
 ```
 
+须通过上述 dev 服务打开，**不要**直接双击 `index.html`（会空白）。
+
+若页面空白：看顶部红色错误框；或终端重新 `npm run dev` 后 **强制刷新** 浏览器。
+
 依赖安装见 [docs/DEV_WORKFLOW.md](./docs/DEV_WORKFLOW.md)。
 
 ---
