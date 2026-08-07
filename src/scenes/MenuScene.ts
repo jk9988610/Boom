@@ -18,7 +18,7 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(width / 2, height * 0.38, '观战残局 · AI 抢点', {
+      .text(width / 2, height * 0.38, '观战 · 5 局 3 胜', {
         fontFamily: 'monospace',
         fontSize: '22px',
         color: '#8b949e',
@@ -26,7 +26,7 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const hint = this.add
-      .text(width / 2, height * 0.52, '点击开始观战（原型）', {
+      .text(width / 2, height * 0.52, '点击开始比赛（5v5）', {
         fontFamily: 'monospace',
         fontSize: '20px',
         color: '#58a6ff',
@@ -42,7 +42,7 @@ export class MenuScene extends Phaser.Scene {
       .text(
         width / 2,
         height * 0.72,
-        `回合 ${GAME_CONFIG.roundDurationSec}s · 装弹 ${GAME_CONFIG.plantDurationSec}s · 爆炸 ${GAME_CONFIG.bombTimerSec}s`,
+        `5 局 3 胜 · 回合 ${GAME_CONFIG.roundDurationSec}s`,
         {
           fontFamily: 'monospace',
           fontSize: '14px',

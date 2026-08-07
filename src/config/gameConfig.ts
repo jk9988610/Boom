@@ -36,6 +36,10 @@ export const GAME_CONFIG = {
   /** 炸弹点可视圆 / 安装与拆弹有效范围（像素，须一致） */
   bombSiteRadius: 56,
 
+  /** 比赛：5 局 3 胜 */
+  matchMaxRounds: 5,
+  matchWinsRequired: 3,
+
   /** 炸弹相关 */
   bomb: {
     /** 爆炸范围：true = 全图（消灭地图内所有单位） */
