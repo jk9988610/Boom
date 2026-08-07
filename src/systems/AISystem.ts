@@ -1,5 +1,9 @@
 import { GAME_CONFIG } from '@/config/gameConfig';
 import {
+  CLOCK_ANGLES,
+  spawnPointInHomeWedge,
+} from '@/config/mapRing';
+import {
   AIBehavior,
   AIContext,
   BombState,
@@ -13,11 +17,7 @@ function distance(x1: number, y1: number, x2: number, y2: number): number {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
-/** 单位在炸弹点绿色圆圈范围内 */
-function isInsideBombSite(
-  unit: UnitState,
-  ctx: AIContext,
-): boolean {
+function isInsideBombSite(unit: UnitState, ctx: AIContext): boolean {
   return distance(unit.x, unit.y, ctx.bombX, ctx.bombY) <= ctx.siteRadius;
 }
 
@@ -41,10 +41,6 @@ function moveToward(
   unit.y += (dy / len) * step;
 }
 
-/**
- * 残局 AI — 匪徒抢点安装，警方回防 / 拆弹
- * 安装与拆弹均须在炸弹点圆圈范围内
- */
 export function updateUnitAI(
   unit: UnitState,
   ctx: AIContext,
@@ -72,7 +68,6 @@ export function updateUnitAI(
     return { planting: false, defusing: false };
   }
 
-  // 警方：炸弹已装或正在拆弹时，进入圆圈范围内拆弹
   if (
     ctx.bombState === BombState.Planted ||
     ctx.bombState === BombState.Defusing
@@ -91,19 +86,19 @@ export function updateUnitAI(
   return { planting: false, defusing: false };
 }
 
-export function createSpawnedUnit(
-  team: Team,
-  index: number,
-  spawnX: number,
-  spawnY: number,
-): UnitState {
-  const offsetY = (index % 2 === 0 ? -1 : 1) * (Math.floor(index / 2) + 1) * 28;
-  const offsetX = index * 22;
+export function createSpawnedUnit(team: Team, index: number): UnitState {
+  const homeClock =
+    team === Team.Terrorist ? CLOCK_ANGLES.tHome : CLOCK_ANGLES.ctHome;
+  const { x, y } = spawnPointInHomeWedge(
+    homeClock,
+    index,
+    GAME_CONFIG.teamSize,
+  );
   return {
     id: team === Team.Terrorist ? `t-${index}` : `ct-${index}`,
     team,
-    x: spawnX + offsetX,
-    y: spawnY + offsetY,
+    x,
+    y,
     alive: true,
     speed: GAME_CONFIG.unitSpeed,
     behavior: AIBehavior.MoveToBombSite,
