@@ -10,6 +10,7 @@ import {
   getBombExplosionCenter,
 } from '@/systems/BombSystem';
 import { VictorySystem } from '@/systems/VictorySystem';
+import { MatchState } from '@/systems/MatchState';
 import {
   AIContext,
   BombState,
@@ -38,21 +39,20 @@ export class GameScene extends Phaser.Scene {
   private hudText!: Phaser.GameObjects.Text;
   private statusText!: Phaser.GameObjects.Text;
   private roundEnded = false;
+  private match = new MatchState();
 
   constructor() {
     super({ key: 'GameScene' });
   }
 
   create(): void {
-    this.initEndgame();
+    this.match = new MatchState();
     this.drawMap();
     this.mapOverlay = this.add.graphics().setDepth(10);
     this.unitMarkers = this.add.graphics().setDepth(20);
-    this.refreshUnitMarkers();
-    this.drawBombOverlay();
     this.createHud();
     this.createDebugControls();
-    this.statusText.setText(`残局：${ENDGAME_PLANT_RUSH.description}`);
+    this.startNewRound();
   }
 
   update(_time: number, delta: number): void {
@@ -77,7 +77,11 @@ export class GameScene extends Phaser.Scene {
     this.updateHud();
   }
 
-  private initEndgame(): void {
+  private startNewRound(): void {
+    this.initFullRound();
+  }
+
+  private startEndgameRound(): void {
     const scenario = ENDGAME_PLANT_RUSH;
     this.targetBombSite = scenario.targetBombSite;
     this.roundTimeRemaining = scenario.roundTimeRemainingSec;
@@ -89,14 +93,31 @@ export class GameScene extends Phaser.Scene {
     this.roundEnded = false;
     this.terrorists = cloneUnits(scenario.terrorists);
     this.counterTerrorists = cloneUnits(scenario.counterTerrorists);
+    this.refreshUnitMarkers();
+    this.drawBombOverlay();
+    this.statusText.setText(`残局：${scenario.description}`);
+    this.updateHud();
   }
 
-  /** 满局出生（调试 / 后续满局用） */
+  private getAIContext(): AIContext {
+    const site = GAME_CONFIG.bombSites[this.targetBombSite];
+    return {
+      targetBombSite: this.targetBombSite,
+      bombState: this.bombState,
+      bombSite: this.bombSite,
+      bombX: site.x,
+      bombY: site.y,
+      siteRadius: GAME_CONFIG.bombSiteRadius,
+    };
+  }
+
+  /** 满局 5v5 单局重置 */
   private initFullRound(): void {
     const tSpawn = GAME_CONFIG.spawnPoints.terrorist;
     const ctSpawn = GAME_CONFIG.spawnPoints.counterTerrorist;
     this.roundTimeRemaining = GAME_CONFIG.roundDurationSec;
-    this.targetBombSite = 'A';
+    this.targetBombSite =
+      this.match.roundIndex % 2 === 1 ? 'A' : 'B';
     this.bombState = BombState.Idle;
     this.bombSite = null;
     this.plantProgress = 0;
@@ -110,18 +131,13 @@ export class GameScene extends Phaser.Scene {
     this.counterTerrorists = Array.from({ length: GAME_CONFIG.teamSize }, (_, i) =>
       createSpawnedUnit(Team.CounterTerrorist, i, ctSpawn.x, ctSpawn.y),
     );
-  }
 
-  private getAIContext(): AIContext {
-    const site = GAME_CONFIG.bombSites[this.targetBombSite];
-    return {
-      targetBombSite: this.targetBombSite,
-      bombState: this.bombState,
-      bombSite: this.bombSite,
-      bombX: site.x,
-      bombY: site.y,
-      siteRadius: GAME_CONFIG.bombSiteRadius,
-    };
+    this.refreshUnitMarkers();
+    this.drawBombOverlay();
+    this.statusText.setText(
+      `${this.match.getRoundLabel()} 开始 · ${this.match.getScoreLine()} · 目标 ${this.targetBombSite} 点`,
+    );
+    this.updateHud();
   }
 
   private runAI(dt: number): void {
@@ -361,15 +377,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   private restartEndgame(): void {
-    this.scene.restart();
+    this.match = new MatchState();
+    this.startEndgameRound();
   }
 
   private restartFullRound(): void {
-    this.initFullRound();
-    this.refreshUnitMarkers();
-    this.drawBombOverlay();
-    this.statusText.setText('满局 5v5（匪家 / 警家出生）');
-    this.updateHud();
+    this.match = new MatchState();
+    this.startNewRound();
   }
 
   private simulatePlant(): void {
@@ -455,6 +469,19 @@ export class GameScene extends Phaser.Scene {
     );
     this.updateHud();
     this.checkVictory();
+
+    if (!this.roundEnded && team === Team.Terrorist) {
+      const aliveT = this.terrorists.filter((u) => u.alive).length;
+      if (
+        aliveT === 0 &&
+        (this.bombState === BombState.Planted ||
+          this.bombState === BombState.Defusing)
+      ) {
+        this.statusText.setText(
+          '匪徒全灭，炸弹已装 — 本局继续，警方需拆弹或等爆炸',
+        );
+      }
+    }
   }
 
   private getSnapshot(): RoundSnapshot {
@@ -472,16 +499,40 @@ export class GameScene extends Phaser.Scene {
 
   private checkVictory(): void {
     const result = VictorySystem.evaluate(this.getSnapshot());
-    if (!result) return;
+    if (!result || !result.winner) return;
 
     this.roundEnded = true;
     const winnerLabel =
       result.winner === Team.Terrorist ? '匪徒' : '警方';
-    this.statusText.setText(`${result.message}（${winnerLabel}）`);
+    this.match.recordRoundWin(result.winner);
 
-    this.time.delayedCall(2500, () => {
-      this.scene.start('MenuScene');
-    });
+    this.statusText.setText(
+      `本局 ${winnerLabel} 胜 · ${result.message} · ${this.match.getScoreLine()}`,
+    );
+
+    if (this.match.isComplete()) {
+      const matchWinner = this.match.getWinnerLabel();
+      this.time.delayedCall(800, () => {
+        this.statusText.setText(
+          `比赛结束！${matchWinner} 获胜 ${this.match.tWins} : ${this.match.ctWins}`,
+        );
+      });
+      this.time.delayedCall(3500, () => {
+        this.scene.start('MenuScene');
+      });
+      return;
+    }
+
+    if (this.match.canPlayNextRound()) {
+      this.match.advanceRound();
+      this.time.delayedCall(2500, () => {
+        this.startNewRound();
+      });
+    } else {
+      this.time.delayedCall(3500, () => {
+        this.scene.start('MenuScene');
+      });
+    }
   }
 
   private updateHud(): void {
@@ -505,7 +556,8 @@ export class GameScene extends Phaser.Scene {
 
     this.hudText.setText(
       [
-        `观战 · 回合 ${this.roundTimeRemaining.toFixed(1)}s`,
+        `${this.match.getRoundLabel()} · ${this.match.getScoreLine()}`,
+        `回合 ${this.roundTimeRemaining.toFixed(1)}s · 目标 ${this.targetBombSite} 点`,
         `T ${aliveT}/${totalT}  CT ${aliveCT}/${totalCT}`,
         bombLine,
         explosionLine,

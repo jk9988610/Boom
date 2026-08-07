@@ -53,9 +53,12 @@ export class VictorySystem {
       );
     }
 
-    // 双向歼灭：匪徒全灭 → 警方胜（炸弹已装则回合继续）
+    // 双向歼灭：匪徒全灭 → 警方胜（炸弹已装 / 拆弹中则回合继续）
     if (aliveT === 0 && snapshot.terrorists.length > 0) {
-      if (snapshot.bombState === BombState.Planted) {
+      if (
+        snapshot.bombState === BombState.Planted ||
+        snapshot.bombState === BombState.Defusing
+      ) {
         return null;
       }
       return VictorySystem.result(
