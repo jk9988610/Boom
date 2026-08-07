@@ -6,15 +6,10 @@ export enum Team {
 
 /** 回合结束原因 */
 export enum RoundEndReason {
-  /** 炸弹爆炸 */
   BombExploded = 'bomb_exploded',
-  /** 警方成功拆弹 */
   BombDefused = 'bomb_defused',
-  /** 匪徒被全歼 */
   TerroristsEliminated = 'terrorists_eliminated',
-  /** 警方被全歼 */
   CounterTerroristsEliminated = 'counter_terrorists_eliminated',
-  /** 时间耗尽且炸弹未安装完成 */
   TimeExpiredNoPlant = 'time_expired_no_plant',
 }
 
@@ -28,16 +23,26 @@ export enum BombState {
   Defused = 'defused',
 }
 
-/** 单个单位运行时状态（AI / 玩家共用） */
+/** AI 行为（残局 / 满局共用，逐步扩展） */
+export enum AIBehavior {
+  Idle = 'idle',
+  MoveToBombSite = 'move_to_bomb_site',
+  PlantBomb = 'plant_bomb',
+  DefuseBomb = 'defuse_bomb',
+}
+
+/** 单个单位运行时状态 */
 export interface UnitState {
   id: string;
   team: Team;
   x: number;
   y: number;
   alive: boolean;
+  speed: number;
+  behavior: AIBehavior;
 }
 
-/** 回合运行时快照 — 胜利判定系统的输入 */
+/** 回合运行时快照 */
 export interface RoundSnapshot {
   roundTimeRemainingSec: number;
   terrorists: UnitState[];
@@ -54,4 +59,14 @@ export interface RoundResult {
   winner: Team | null;
   reason: RoundEndReason | null;
   message: string;
+}
+
+/** AI 每帧上下文 */
+export interface AIContext {
+  targetBombSite: 'A' | 'B';
+  bombState: BombState;
+  bombSite: 'A' | 'B' | null;
+  bombX: number;
+  bombY: number;
+  interactRadius: number;
 }

@@ -3,10 +3,10 @@ export const GAME_CONFIG = {
   mapWidth: 1280,
   mapHeight: 720,
 
-  /** 每方人数 */
+  /** 每方人数（满局） */
   teamSize: 5,
 
-  /** 一局总时长（秒）：匪徒需在此时间内完成安装 */
+  /** 一局总时长（秒） */
   roundDurationSec: 120,
 
   /** 安装炸弹所需时间（秒） */
@@ -18,10 +18,29 @@ export const GAME_CONFIG = {
   /** 拆除炸弹所需时间（秒） */
   defuseDurationSec: 5,
 
-  /** 炸弹点 A / B（固定地图坐标） */
+  /** 单位默认移动速度（像素/秒） */
+  unitSpeed: 110,
+
+  /** 出生点（匪家 / 警家） */
+  spawnPoints: {
+    terrorist: { x: 100, y: 360, label: '匪家', radius: 72 },
+    counterTerrorist: { x: 1180, y: 360, label: '警家', radius: 72 },
+  } as const,
+
+  /** 炸弹点 A / B */
   bombSites: {
     A: { x: 320, y: 360, label: 'A' },
     B: { x: 960, y: 360, label: 'B' },
+  } as const,
+
+  /** 炸弹相关 */
+  bomb: {
+    /** 安装 / 拆弹有效距离（像素） */
+    interactRadius: 64,
+    /** 爆炸范围：true = 全图（消灭地图内所有单位） */
+    explosionFullMap: true,
+    /** 非全图时的爆炸半径（像素）；全图时忽略 */
+    explosionRadius: 0,
   } as const,
 } as const;
 
