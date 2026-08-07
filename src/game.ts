@@ -9,7 +9,6 @@ const config: Phaser.Types.Core.GameConfig = {
   parent: 'game-container',
   backgroundColor: '#0d1117',
   scale: {
-    /** 固定 1280×720 横屏逻辑尺寸，按屏幕等比缩放 */
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
     width: GAME_CONFIG.mapWidth,
@@ -25,6 +24,17 @@ const config: Phaser.Types.Core.GameConfig = {
   scene: [BootScene, MenuScene, GameScene],
 };
 
+let game: Phaser.Game | null = null;
+
 export function createGame(): Phaser.Game {
-  return new Phaser.Game(config);
+  destroyGame();
+  game = new Phaser.Game(config);
+  return game;
+}
+
+export function destroyGame(): void {
+  if (game) {
+    game.destroy(true);
+    game = null;
+  }
 }

@@ -78,6 +78,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private startNewRound(): void {
+    this.roundEnded = false;
     this.initFullRound();
   }
 
