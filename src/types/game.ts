@@ -1,3 +1,6 @@
+/** 炸弹点标识 */
+export type BombSiteId = 'A' | 'B';
+
 /** 阵营 */
 export enum Team {
   Terrorist = 'terrorist',
@@ -49,6 +52,8 @@ export interface RoundSnapshot {
   counterTerrorists: UnitState[];
   bombState: BombState;
   bombSite: 'A' | 'B' | null;
+  bombX: number;
+  bombY: number;
   plantProgressSec: number;
   defuseProgressSec: number;
   bombCountdownSec: number;
@@ -66,8 +71,10 @@ export interface AIContext {
   targetBombSite: 'A' | 'B';
   bombState: BombState;
   bombSite: 'A' | 'B' | null;
+  moveX: number;
+  moveY: number;
   bombX: number;
   bombY: number;
-  /** 炸弹点圆圈内才可安装 / 拆弹（与地图绿圈一致） */
-  siteRadius: number;
+  bombIsPlanted: boolean;
+  defuseRadius: number;
 }

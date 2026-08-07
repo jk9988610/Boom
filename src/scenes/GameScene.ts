@@ -5,11 +5,9 @@ import {
   ENDGAME_PLANT_RUSH,
 } from '@/config/endgameScenario';
 import { createSpawnedUnit, updateUnitAI } from '@/systems/AISystem';
+import { getBombSiteAnchor } from '@/config/mapRing';
 import { drawClockRingMap } from '@/map/drawClockRingMap';
-import {
-  applyBombExplosionDamage,
-  getBombExplosionCenter,
-} from '@/systems/BombSystem';
+import { applyBombExplosionDamage } from '@/systems/BombSystem';
 import { VictorySystem } from '@/systems/VictorySystem';
 import { MatchState } from '@/systems/MatchState';
 import { pickBombSiteForTerrorists } from '@/systems/BombSitePick';
@@ -28,6 +26,8 @@ export class GameScene extends Phaser.Scene {
   private roundTimeRemaining: number = GAME_CONFIG.roundDurationSec;
   private bombState = BombState.Idle;
   private bombSite: 'A' | 'B' | null = null;
+  private bombX = 0;
+  private bombY = 0;
   private plantProgress = 0;
   private defuseProgress = 0;
   private bombCountdown = 0;
@@ -93,6 +93,8 @@ export class GameScene extends Phaser.Scene {
     this.roundTimeRemaining = scenario.roundTimeRemainingSec;
     this.bombState = BombState.Idle;
     this.bombSite = null;
+    this.bombX = 0;
+    this.bombY = 0;
     this.plantProgress = 0;
     this.defuseProgress = 0;
     this.bombCountdown = 0;
@@ -106,14 +108,22 @@ export class GameScene extends Phaser.Scene {
   }
 
   private getAIContext(): AIContext {
-    const site = GAME_CONFIG.bombSites[this.targetBombSite];
+    const planted =
+      this.bombState === BombState.Planted ||
+      this.bombState === BombState.Defusing;
+    const anchor = getBombSiteAnchor(this.targetBombSite);
+    const moveX = planted && this.bombX !== 0 ? this.bombX : anchor.x;
+    const moveY = planted && this.bombY !== 0 ? this.bombY : anchor.y;
     return {
       targetBombSite: this.targetBombSite,
       bombState: this.bombState,
       bombSite: this.bombSite,
-      bombX: site.x,
-      bombY: site.y,
-      siteRadius: GAME_CONFIG.bombSiteRadius,
+      moveX,
+      moveY,
+      bombX: planted ? this.bombX : anchor.x,
+      bombY: planted ? this.bombY : anchor.y,
+      bombIsPlanted: planted,
+      defuseRadius: GAME_CONFIG.bombDefuseRadius,
     };
   }
 
@@ -122,6 +132,8 @@ export class GameScene extends Phaser.Scene {
     this.roundTimeRemaining = GAME_CONFIG.roundDurationSec;
     this.bombState = BombState.Idle;
     this.bombSite = null;
+    this.bombX = 0;
+    this.bombY = 0;
     this.plantProgress = 0;
     this.defuseProgress = 0;
     this.bombCountdown = 0;
@@ -148,10 +160,14 @@ export class GameScene extends Phaser.Scene {
     const ctx = this.getAIContext();
     let anyPlanting = false;
     let anyDefusing = false;
+    let activePlanter: UnitState | null = null;
 
     for (const u of this.terrorists) {
       const r = updateUnitAI(u, ctx, dt);
-      if (r.planting) anyPlanting = true;
+      if (r.planting) {
+        anyPlanting = true;
+        activePlanter = u;
+      }
     }
     for (const u of this.counterTerrorists) {
       const r = updateUnitAI(u, ctx, dt);
@@ -170,13 +186,21 @@ export class GameScene extends Phaser.Scene {
         this.bombState = BombState.Planted;
         this.bombCountdown = GAME_CONFIG.bombTimerSec;
         this.plantProgress = GAME_CONFIG.plantDurationSec;
-        this.statusText.setText('炸弹已安装，30s 倒计时开始');
+        if (activePlanter) {
+          this.bombX = activePlanter.x;
+          this.bombY = activePlanter.y;
+        }
+        this.statusText.setText(
+          `炸弹已安装在 ${this.bombSite} 点脚下，30s 倒计时`,
+        );
       }
     } else if (this.bombState === BombState.Planting && !anyPlanting) {
       this.plantProgress = Math.max(0, this.plantProgress - dt * 1.5);
       if (this.plantProgress <= 0) {
         this.bombState = BombState.Idle;
         this.bombSite = null;
+        this.bombX = 0;
+        this.bombY = 0;
       }
     }
 
@@ -219,9 +243,16 @@ export class GameScene extends Phaser.Scene {
       this.mapOverlay.strokeRect(4, 4, mapWidth - 8, mapHeight - 8);
     }
 
-    const center = getBombExplosionCenter(this.bombSite);
-    this.mapOverlay.lineStyle(2, 0xff7b72, 0.7);
-    this.mapOverlay.strokeCircle(center.x, center.y, 12);
+    const center = { x: this.bombX, y: this.bombY };
+    this.mapOverlay.lineStyle(2, 0xff7b72, 0.9);
+    this.mapOverlay.fillStyle(0xf85149, 0.85);
+    this.mapOverlay.fillCircle(center.x, center.y, 10);
+    this.mapOverlay.lineStyle(2, 0x3fb950, 0.45);
+    this.mapOverlay.strokeCircle(
+      center.x,
+      center.y,
+      GAME_CONFIG.bombDefuseRadius,
+    );
   }
 
   private refreshUnitMarkers(): void {
@@ -339,6 +370,15 @@ export class GameScene extends Phaser.Scene {
 
   private simulatePlant(): void {
     if (this.roundEnded) return;
+    const planter = this.terrorists.find((u) => u.alive);
+    if (planter) {
+      this.bombX = planter.x;
+      this.bombY = planter.y;
+    } else {
+      const anchor = getBombSiteAnchor(this.targetBombSite);
+      this.bombX = anchor.x;
+      this.bombY = anchor.y;
+    }
     this.bombState = BombState.Planted;
     this.bombSite = this.targetBombSite;
     this.plantProgress = GAME_CONFIG.plantDurationSec;
@@ -364,7 +404,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    const center = getBombExplosionCenter(this.bombSite);
+    const center = { x: this.bombX, y: this.bombY };
     this.bombState = BombState.Exploded;
     this.bombCountdown = 0;
 
@@ -448,6 +488,8 @@ export class GameScene extends Phaser.Scene {
       counterTerrorists: this.counterTerrorists,
       bombState: this.bombState,
       bombSite: this.bombSite,
+      bombX: this.bombX,
+      bombY: this.bombY,
       plantProgressSec: this.plantProgress,
       defuseProgressSec: this.defuseProgress,
       bombCountdownSec: this.bombCountdown,
