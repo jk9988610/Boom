@@ -105,6 +105,38 @@ git merge origin/main
 git merge origin/cursor/功能名-e86d
 ```
 
+### 本地 main 提示 ahead of 'origin/main'（比远程多 N 个提交）
+
+常见于：曾在本地 `git merge` 过功能分支，而 GitHub 上 PR 也已合并，**同一份改动被合并了两次**，本地多出合并提交。
+
+先看清多出来的是什么：
+
+```bash
+git fetch origin
+git checkout main
+git log origin/main..main --oneline
+```
+
+若这些提交只是重复合并、没有你自己写的代码，**让本地 main 与 GitHub 完全一致**：
+
+```bash
+git fetch origin
+git checkout main
+git reset --hard origin/main
+```
+
+> `reset --hard` 会丢弃本地 main 上未推送的提交；若有自己要保留的修改，先 `git stash` 或另建分支备份。
+
+之后应显示：
+
+```bash
+git status
+# On branch main
+# Your branch is up to date with 'origin/main'.
+```
+
+**以后建议**：功能分支只在分支上 `checkout` + `pull` 测试；合并只在 GitHub 点 Merge PR，然后本地 `git pull origin main`，**不要在本地 main 上再 `git merge` 功能分支**。
+
 ### 本地有未提交修改，pull 失败时
 
 ```bash
