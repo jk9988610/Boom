@@ -120,7 +120,7 @@ export class GameScene extends Phaser.Scene {
       bombSite: this.bombSite,
       bombX: site.x,
       bombY: site.y,
-      interactRadius: GAME_CONFIG.bomb.interactRadius,
+      siteRadius: GAME_CONFIG.bombSiteRadius,
     };
   }
 
@@ -140,9 +140,8 @@ export class GameScene extends Phaser.Scene {
 
     if (
       anyPlanting &&
-      this.bombState !== BombState.Planted &&
-      this.bombState !== BombState.Exploded &&
-      this.bombState !== BombState.Defused
+      (this.bombState === BombState.Idle ||
+        this.bombState === BombState.Planting)
     ) {
       this.bombState = BombState.Planting;
       this.bombSite = this.targetBombSite;
@@ -161,7 +160,11 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    if (anyDefusing && this.bombState === BombState.Planted) {
+    if (
+      anyDefusing &&
+      (this.bombState === BombState.Planted ||
+        this.bombState === BombState.Defusing)
+    ) {
       this.bombState = BombState.Defusing;
       this.defuseProgress += dt;
       if (this.defuseProgress >= GAME_CONFIG.defuseDurationSec) {
@@ -213,9 +216,16 @@ export class GameScene extends Phaser.Scene {
     const siteA = GAME_CONFIG.bombSites.A;
     const siteB = GAME_CONFIG.bombSites.B;
 
+    const siteRadius = GAME_CONFIG.bombSiteRadius;
+
     g.fillStyle(0x238636, 0.35);
-    g.fillCircle(siteA.x, siteA.y, 56);
-    g.fillCircle(siteB.x, siteB.y, 56);
+    g.fillCircle(siteA.x, siteA.y, siteRadius);
+    g.fillCircle(siteB.x, siteB.y, siteRadius);
+
+    // 安装 / 拆弹范围描边
+    g.lineStyle(2, 0x3fb950, 0.55);
+    g.strokeCircle(siteA.x, siteA.y, siteRadius);
+    g.strokeCircle(siteB.x, siteB.y, siteRadius);
 
     this.add
       .text(siteA.x, siteA.y - 72, '炸弹点 A', {
@@ -311,12 +321,15 @@ export class GameScene extends Phaser.Scene {
       { label: '返回菜单', action: () => this.scene.start('MenuScene') },
     ];
 
-    const panelX = 8;
-    let panelY = 86;
     const w = 124;
     const h = 28;
+    const gap = 4;
+    const margin = 8;
+    const panelX = GAME_CONFIG.mapWidth - w - margin;
+    let panelY = GAME_CONFIG.mapHeight - margin;
 
     for (const btn of buttons) {
+      panelY -= h;
       const zone = this.add
         .zone(panelX, panelY, w, h)
         .setOrigin(0, 0)
@@ -339,11 +352,11 @@ export class GameScene extends Phaser.Scene {
         .setScrollFactor(0)
         .setDepth(201);
 
-      zone.on('pointerdown', (_p: Phaser.Input.Pointer) => {
+      zone.on('pointerdown', () => {
         btn.action();
       });
 
-      panelY += h + 4;
+      panelY -= gap;
     }
   }
 
@@ -479,7 +492,9 @@ export class GameScene extends Phaser.Scene {
 
     const bombLine =
       this.bombState === BombState.Planted || this.bombState === BombState.Defusing
-        ? `炸弹 ${this.bombSite} · ${this.bombCountdown.toFixed(1)}s`
+        ? this.bombState === BombState.Defusing
+          ? `拆弹中 ${this.defuseProgress.toFixed(1)}/${GAME_CONFIG.defuseDurationSec}s · 炸弹 ${this.bombCountdown.toFixed(1)}s`
+          : `炸弹 ${this.bombSite} · ${this.bombCountdown.toFixed(1)}s`
         : this.bombState === BombState.Planting
           ? `安装中 ${this.plantProgress.toFixed(1)}/${GAME_CONFIG.plantDurationSec}s`
           : `炸弹：${this.bombState}`;
