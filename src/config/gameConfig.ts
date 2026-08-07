@@ -33,10 +33,11 @@ export const GAME_CONFIG = {
     B: { x: 960, y: 360, label: 'B' },
   } as const,
 
+  /** 炸弹点可视圆 / 安装与拆弹有效范围（像素，须一致） */
+  bombSiteRadius: 56,
+
   /** 炸弹相关 */
   bomb: {
-    /** 安装 / 拆弹有效距离（像素） */
-    interactRadius: 64,
     /** 爆炸范围：true = 全图（消灭地图内所有单位） */
     explosionFullMap: true,
     /** 非全图时的爆炸半径（像素）；全图时忽略 */

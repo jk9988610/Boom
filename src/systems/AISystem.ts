@@ -13,6 +13,14 @@ function distance(x1: number, y1: number, x2: number, y2: number): number {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
+/** 单位在炸弹点绿色圆圈范围内 */
+function isInsideBombSite(
+  unit: UnitState,
+  ctx: AIContext,
+): boolean {
+  return distance(unit.x, unit.y, ctx.bombX, ctx.bombY) <= ctx.siteRadius;
+}
+
 function moveToward(
   unit: UnitState,
   targetX: number,
@@ -35,7 +43,7 @@ function moveToward(
 
 /**
  * 残局 AI — 匪徒抢点安装，警方回防 / 拆弹
- * 返回本帧是否正在读条（装弹 / 拆弹）
+ * 安装与拆弹均须在炸弹点圆圈范围内
  */
 export function updateUnitAI(
   unit: UnitState,
@@ -46,14 +54,14 @@ export function updateUnitAI(
     return { planting: false, defusing: false };
   }
 
-  const distToBomb = distance(unit.x, unit.y, ctx.bombX, ctx.bombY);
+  const insideSite = isInsideBombSite(unit, ctx);
 
   if (unit.team === Team.Terrorist) {
     if (
       ctx.bombState === BombState.Idle ||
       ctx.bombState === BombState.Planting
     ) {
-      if (distToBomb <= ctx.interactRadius) {
+      if (insideSite) {
         unit.behavior = AIBehavior.PlantBomb;
         return { planting: true, defusing: false };
       }
@@ -64,9 +72,12 @@ export function updateUnitAI(
     return { planting: false, defusing: false };
   }
 
-  // 警方
-  if (ctx.bombState === BombState.Planted) {
-    if (distToBomb <= ctx.interactRadius) {
+  // 警方：炸弹已装或正在拆弹时，进入圆圈范围内拆弹
+  if (
+    ctx.bombState === BombState.Planted ||
+    ctx.bombState === BombState.Defusing
+  ) {
+    if (insideSite) {
       unit.behavior = AIBehavior.DefuseBomb;
       return { planting: false, defusing: true };
     }

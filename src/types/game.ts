@@ -68,5 +68,6 @@ export interface AIContext {
   bombSite: 'A' | 'B' | null;
   bombX: number;
   bombY: number;
-  interactRadius: number;
+  /** 炸弹点圆圈内才可安装 / 拆弹（与地图绿圈一致） */
+  siteRadius: number;
 }
