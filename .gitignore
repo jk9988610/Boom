@@ -1,0 +1,17 @@
+node_modules/
+dist/
+ios/
+.DS_Store
+*.local
+.env
+.env.*
+!.env.example
+*.log
+.vite/
+
+# Android 构建产物（保留 android/ 工程目录）
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/build/
