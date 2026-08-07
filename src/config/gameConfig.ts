@@ -1,3 +1,9 @@
+import {
+  CLOCK_ANGLES,
+  MAP_RING,
+  pointOnRing,
+} from '@/config/mapRing';
+
 /** 固定横屏逻辑分辨率（与 Phaser 画布一致，单张固定地图） */
 export const GAME_CONFIG = {
   mapWidth: 1280,
@@ -21,17 +27,25 @@ export const GAME_CONFIG = {
   /** 单位默认移动速度（像素/秒） */
   unitSpeed: 110,
 
-  /** 出生点（匪家 / 警家） */
+  /** 出生点：圆环上 9 点（T）/ 3 点（CT）扇形区域 */
   spawnPoints: {
-    terrorist: { x: 100, y: 360, label: '匪家', radius: 72 },
-    counterTerrorist: { x: 1180, y: 360, label: '警家', radius: 72 },
-  } as const,
+    terrorist: {
+      ...pointOnRing(CLOCK_ANGLES.tHome),
+      label: '匪家',
+      clockDeg: CLOCK_ANGLES.tHome,
+    },
+    counterTerrorist: {
+      ...pointOnRing(CLOCK_ANGLES.ctHome),
+      label: '警家',
+      clockDeg: CLOCK_ANGLES.ctHome,
+    },
+  },
 
-  /** 炸弹点 A / B */
+  /** 炸弹点：12 点 A / 6 点 B */
   bombSites: {
-    A: { x: 320, y: 360, label: 'A' },
-    B: { x: 960, y: 360, label: 'B' },
-  } as const,
+    A: { ...pointOnRing(CLOCK_ANGLES.bombA), label: 'A' },
+    B: { ...pointOnRing(CLOCK_ANGLES.bombB), label: 'B' },
+  },
 
   /** 炸弹点可视圆 / 安装与拆弹有效范围（像素，须一致） */
   bombSiteRadius: 56,
@@ -40,13 +54,14 @@ export const GAME_CONFIG = {
   matchMaxRounds: 5,
   matchWinsRequired: 3,
 
+  /** 圆环通道（与 mapRing.ts 一致，供文档引用） */
+  ring: MAP_RING,
+
   /** 炸弹相关 */
   bomb: {
-    /** 爆炸范围：true = 全图（消灭地图内所有单位） */
     explosionFullMap: true,
-    /** 非全图时的爆炸半径（像素）；全图时忽略 */
     explosionRadius: 0,
-  } as const,
+  },
 } as const;
 
 export type BombSiteId = keyof typeof GAME_CONFIG.bombSites;

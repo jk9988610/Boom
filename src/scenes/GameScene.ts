@@ -5,6 +5,7 @@ import {
   ENDGAME_PLANT_RUSH,
 } from '@/config/endgameScenario';
 import { createSpawnedUnit, updateUnitAI } from '@/systems/AISystem';
+import { drawClockRingMap } from '@/map/drawClockRingMap';
 import {
   applyBombExplosionDamage,
   getBombExplosionCenter,
@@ -118,8 +119,6 @@ export class GameScene extends Phaser.Scene {
 
   /** 满局 5v5 单局重置 */
   private initFullRound(): void {
-    const tSpawn = GAME_CONFIG.spawnPoints.terrorist;
-    const ctSpawn = GAME_CONFIG.spawnPoints.counterTerrorist;
     this.roundTimeRemaining = GAME_CONFIG.roundDurationSec;
     this.bombState = BombState.Idle;
     this.bombSite = null;
@@ -129,10 +128,10 @@ export class GameScene extends Phaser.Scene {
     this.roundEnded = false;
 
     this.terrorists = Array.from({ length: GAME_CONFIG.teamSize }, (_, i) =>
-      createSpawnedUnit(Team.Terrorist, i, tSpawn.x, tSpawn.y),
+      createSpawnedUnit(Team.Terrorist, i),
     );
     this.counterTerrorists = Array.from({ length: GAME_CONFIG.teamSize }, (_, i) =>
-      createSpawnedUnit(Team.CounterTerrorist, i, ctSpawn.x, ctSpawn.y),
+      createSpawnedUnit(Team.CounterTerrorist, i),
     );
 
     this.targetBombSite = pickBombSiteForTerrorists(this.terrorists);
@@ -201,68 +200,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private drawMap(): void {
-    const { mapWidth, mapHeight } = GAME_CONFIG;
     const g = this.add.graphics();
-
-    g.fillStyle(0x161b22, 1);
-    g.fillRect(0, 0, mapWidth, mapHeight);
-
-    g.lineStyle(2, 0x30363d, 0.6);
-    g.lineBetween(mapWidth / 2, 60, mapWidth / 2, mapHeight - 60);
-
-    const tSpawn = GAME_CONFIG.spawnPoints.terrorist;
-    const ctSpawn = GAME_CONFIG.spawnPoints.counterTerrorist;
-
-    g.fillStyle(0xf85149, 0.2);
-    g.fillCircle(tSpawn.x, tSpawn.y, tSpawn.radius);
-    g.fillStyle(0x58a6ff, 0.2);
-    g.fillCircle(ctSpawn.x, ctSpawn.y, ctSpawn.radius);
-
-    this.add
-      .text(tSpawn.x, tSpawn.y - tSpawn.radius - 12, tSpawn.label, {
-        fontFamily: 'monospace',
-        fontSize: '14px',
-        color: '#f85149',
-      })
-      .setOrigin(0.5);
-
-    this.add
-      .text(ctSpawn.x, ctSpawn.y - ctSpawn.radius - 12, ctSpawn.label, {
-        fontFamily: 'monospace',
-        fontSize: '14px',
-        color: '#58a6ff',
-      })
-      .setOrigin(0.5);
-
-    const siteA = GAME_CONFIG.bombSites.A;
-    const siteB = GAME_CONFIG.bombSites.B;
-
-    const siteRadius = GAME_CONFIG.bombSiteRadius;
-
-    g.fillStyle(0x238636, 0.35);
-    g.fillCircle(siteA.x, siteA.y, siteRadius);
-    g.fillCircle(siteB.x, siteB.y, siteRadius);
-
-    // 安装 / 拆弹范围描边
-    g.lineStyle(2, 0x3fb950, 0.55);
-    g.strokeCircle(siteA.x, siteA.y, siteRadius);
-    g.strokeCircle(siteB.x, siteB.y, siteRadius);
-
-    this.add
-      .text(siteA.x, siteA.y - 72, '炸弹点 A', {
-        fontFamily: 'monospace',
-        fontSize: '16px',
-        color: '#3fb950',
-      })
-      .setOrigin(0.5);
-
-    this.add
-      .text(siteB.x, siteB.y - 72, '炸弹点 B', {
-        fontFamily: 'monospace',
-        fontSize: '16px',
-        color: '#3fb950',
-      })
-      .setOrigin(0.5);
+    drawClockRingMap(this, g);
   }
 
   private drawBombOverlay(): void {

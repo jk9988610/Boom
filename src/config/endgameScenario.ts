@@ -1,18 +1,17 @@
-import { GAME_CONFIG } from '@/config/gameConfig';
+import { CLOCK_ANGLES, pointOnRing } from '@/config/mapRing';
 import { AIBehavior, Team, UnitState } from '@/types/game';
 
-/** 残局：1 匪徒抢 A 点安装，2 警方从警家回防 */
+/** 残局：圆环上 9 点 T 抢 12 点 A，3 点 CT 回防 */
 export const ENDGAME_PLANT_RUSH = {
   id: 'plant_rush',
-  description: '残局：1 匪徒抢点安装，2 警方回防 A',
+  description: '残局：9 点匪徒抢 12 点 A，3 点警方回防',
   roundTimeRemainingSec: 60,
   targetBombSite: 'A' as const,
   terrorists: [
     {
       id: 't-0',
       team: Team.Terrorist,
-      x: GAME_CONFIG.spawnPoints.terrorist.x + 40,
-      y: GAME_CONFIG.spawnPoints.terrorist.y - 30,
+      ...pointOnRing(CLOCK_ANGLES.tHome - 6),
       alive: true,
       speed: 105,
       behavior: AIBehavior.MoveToBombSite,
@@ -22,8 +21,7 @@ export const ENDGAME_PLANT_RUSH = {
     {
       id: 'ct-0',
       team: Team.CounterTerrorist,
-      x: GAME_CONFIG.spawnPoints.counterTerrorist.x - 50,
-      y: GAME_CONFIG.spawnPoints.counterTerrorist.y - 50,
+      ...pointOnRing(CLOCK_ANGLES.ctHome - 8),
       alive: true,
       speed: 115,
       behavior: AIBehavior.MoveToBombSite,
@@ -31,8 +29,7 @@ export const ENDGAME_PLANT_RUSH = {
     {
       id: 'ct-1',
       team: Team.CounterTerrorist,
-      x: GAME_CONFIG.spawnPoints.counterTerrorist.x - 50,
-      y: GAME_CONFIG.spawnPoints.counterTerrorist.y + 50,
+      ...pointOnRing(CLOCK_ANGLES.ctHome + 8),
       alive: true,
       speed: 115,
       behavior: AIBehavior.MoveToBombSite,
