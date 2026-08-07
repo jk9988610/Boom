@@ -70,7 +70,38 @@ git checkout main
 git pull origin main
 ```
 
-## 4. 常用命令
+## 4. 拉取更新并合并到本地 main
+
+在 **Termux / 电脑** 上，若你一直在 `main` 分支开发：
+
+```bash
+cd Boom
+git checkout main
+git fetch origin
+git pull origin main
+```
+
+若 Cursor Agent 推送到其他分支（如 `cursor/xxx-e86d`），合并进本地 `main`：
+
+```bash
+cd Boom
+git checkout main
+git fetch origin
+git merge origin/main          # 先同步远程 main
+git merge origin/cursor/xxx-e86d   # 合并功能分支（替换为实际分支名）
+# 若已在 GitHub 合并 PR，只需 git pull origin main
+```
+
+合并后重新运行：
+
+```bash
+npm install    # 仅当 package.json 有变更
+npm run dev
+```
+
+**推荐**：GitHub 上 PR 合并后，本地只执行 `git pull origin main` 即可。
+
+## 5. 常用命令
 
 | 命令 | 作用 |
 |------|------|

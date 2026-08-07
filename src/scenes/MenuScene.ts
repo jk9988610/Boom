@@ -18,7 +18,7 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(width / 2, height * 0.38, '观战模式 · 5v5 爆破', {
+      .text(width / 2, height * 0.38, '观战残局 · AI 抢点', {
         fontFamily: 'monospace',
         fontSize: '22px',
         color: '#8b949e',
