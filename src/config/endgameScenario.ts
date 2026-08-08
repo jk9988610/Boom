@@ -15,6 +15,7 @@ export const ENDGAME_PLANT_RUSH = {
       alive: true,
       speed: 105,
       behavior: AIBehavior.MoveToBombSite,
+      hasBomb: true,
     },
   ],
   counterTerrorists: [
@@ -25,6 +26,7 @@ export const ENDGAME_PLANT_RUSH = {
       alive: true,
       speed: 115,
       behavior: AIBehavior.MoveToBombSite,
+      hasBomb: false,
     },
     {
       id: 'ct-1',
@@ -33,6 +35,7 @@ export const ENDGAME_PLANT_RUSH = {
       alive: true,
       speed: 115,
       behavior: AIBehavior.MoveToBombSite,
+      hasBomb: false,
     },
   ],
 };

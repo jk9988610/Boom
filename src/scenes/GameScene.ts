@@ -4,7 +4,7 @@ import {
   cloneUnits,
   ENDGAME_PLANT_RUSH,
 } from '@/config/endgameScenario';
-import { createSpawnedUnit, updateUnitAI } from '@/systems/AISystem';
+import { createSpawnedUnit, assignRandomBombCarrier, updateUnitAI } from '@/systems/AISystem';
 import { getBombSiteAnchor } from '@/config/mapRing';
 import { drawClockRingMap } from '@/map/drawClockRingMap';
 import { applyBombExplosionDamage } from '@/systems/BombSystem';
@@ -101,9 +101,12 @@ export class GameScene extends Phaser.Scene {
     this.roundEnded = false;
     this.terrorists = cloneUnits(scenario.terrorists);
     this.counterTerrorists = cloneUnits(scenario.counterTerrorists);
+    const carrier = this.terrorists.find((u) => u.hasBomb);
     this.refreshUnitMarkers();
     this.drawBombOverlay();
-    this.statusText.setText(`残局：${scenario.description}`);
+    this.statusText.setText(
+      `残局：${scenario.description}${carrier ? ` · 携弹 ${carrier.id}` : ''}`,
+    );
     this.updateHud();
   }
 
@@ -147,11 +150,12 @@ export class GameScene extends Phaser.Scene {
     );
 
     this.targetBombSite = pickBombSiteForTerrorists(this.terrorists);
+    const carrier = assignRandomBombCarrier(this.terrorists);
 
     this.refreshUnitMarkers();
     this.drawBombOverlay();
     this.statusText.setText(
-      `${this.match.getRoundLabel()} 开始 · ${this.match.getScoreLine()} · T 目标 ${this.targetBombSite} 点（距匪徒最近）`,
+      `${this.match.getRoundLabel()} 开始 · ${this.match.getScoreLine()} · T 目标 ${this.targetBombSite} 点（距匪徒最近）${carrier ? ` · 携弹 ${carrier.id}` : ''}`,
     );
     this.updateHud();
   }
@@ -189,6 +193,7 @@ export class GameScene extends Phaser.Scene {
         if (activePlanter) {
           this.bombX = activePlanter.x;
           this.bombY = activePlanter.y;
+          activePlanter.hasBomb = false;
         }
         this.statusText.setText(
           `炸弹已安装在 ${this.bombSite} 点脚下，30s 倒计时`,
@@ -231,22 +236,26 @@ export class GameScene extends Phaser.Scene {
   private drawBombOverlay(): void {
     this.mapOverlay.clear();
 
-    if (this.bombState !== BombState.Planted && this.bombState !== BombState.Defusing) {
-      return;
-    }
-
     const { mapWidth, mapHeight } = GAME_CONFIG;
 
-    // 全图爆炸范围示意
+    // 全图爆炸范围示意（始终显示，不随炸弹状态消失）
     if (GAME_CONFIG.bomb.explosionFullMap) {
       this.mapOverlay.lineStyle(2, 0xf85149, 0.35);
       this.mapOverlay.strokeRect(4, 4, mapWidth - 8, mapHeight - 8);
     }
 
+    if (
+      this.bombState !== BombState.Planted &&
+      this.bombState !== BombState.Defusing
+    ) {
+      return;
+    }
+
     const center = { x: this.bombX, y: this.bombY };
+    const markerR = GAME_CONFIG.bombMarkerRadius;
     this.mapOverlay.lineStyle(2, 0xff7b72, 0.9);
     this.mapOverlay.fillStyle(0xf85149, 0.85);
-    this.mapOverlay.fillCircle(center.x, center.y, 10);
+    this.mapOverlay.fillCircle(center.x, center.y, markerR);
     this.mapOverlay.lineStyle(2, 0x3fb950, 0.45);
     this.mapOverlay.strokeCircle(
       center.x,
@@ -266,6 +275,10 @@ export class GameScene extends Phaser.Scene {
         : 0x484f58;
       this.unitMarkers.fillStyle(color, u.alive ? 1 : 0.5);
       this.unitMarkers.fillCircle(u.x, u.y, u.alive ? 12 : 6);
+      if (u.alive && u.hasBomb) {
+        this.unitMarkers.lineStyle(2, 0xffd700, 0.95);
+        this.unitMarkers.strokeCircle(u.x, u.y, 16);
+      }
       if (!u.alive) {
         this.unitMarkers.lineStyle(2, 0x484f58, 0.8);
         this.unitMarkers.lineBetween(u.x - 6, u.y - 6, u.x + 6, u.y + 6);
@@ -370,7 +383,9 @@ export class GameScene extends Phaser.Scene {
 
   private simulatePlant(): void {
     if (this.roundEnded) return;
-    const planter = this.terrorists.find((u) => u.alive);
+    const planter =
+      this.terrorists.find((u) => u.alive && u.hasBomb) ??
+      this.terrorists.find((u) => u.alive);
     if (planter) {
       this.bombX = planter.x;
       this.bombY = planter.y;

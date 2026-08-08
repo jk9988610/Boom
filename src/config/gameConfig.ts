@@ -49,8 +49,11 @@ export const GAME_CONFIG = {
     B: { ...getBombSiteAnchor('B'), label: 'B' },
   },
 
-  /** 拆弹须靠近炸弹落点的距离（像素） */
-  bombDefuseRadius: 48,
+  /** 拆弹须靠近炸弹落点的距离（像素，须几乎贴身） */
+  bombDefuseRadius: 22,
+
+  /** 已安装炸弹在地图上的标记半径 */
+  bombMarkerRadius: 6,
 
   /** 比赛：5 局 3 胜 */
   matchMaxRounds: 5,
