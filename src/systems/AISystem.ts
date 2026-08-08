@@ -1,6 +1,7 @@
 import { GAME_CONFIG } from '@/config/gameConfig';
 import {
   CLOCK_ANGLES,
+  isInBombSiteWedge,
   spawnPointInHomeWedge,
 } from '@/config/mapRing';
 import {
@@ -15,10 +16,6 @@ function distance(x1: number, y1: number, x2: number, y2: number): number {
   const dx = x2 - x1;
   const dy = y2 - y1;
   return Math.sqrt(dx * dx + dy * dy);
-}
-
-function isInsideBombSite(unit: UnitState, ctx: AIContext): boolean {
-  return distance(unit.x, unit.y, ctx.bombX, ctx.bombY) <= ctx.siteRadius;
 }
 
 function moveToward(
@@ -50,19 +47,17 @@ export function updateUnitAI(
     return { planting: false, defusing: false };
   }
 
-  const insideSite = isInsideBombSite(unit, ctx);
-
   if (unit.team === Team.Terrorist) {
     if (
       ctx.bombState === BombState.Idle ||
       ctx.bombState === BombState.Planting
     ) {
-      if (insideSite) {
+      if (isInBombSiteWedge(unit.x, unit.y, ctx.targetBombSite)) {
         unit.behavior = AIBehavior.PlantBomb;
         return { planting: true, defusing: false };
       }
       unit.behavior = AIBehavior.MoveToBombSite;
-      moveToward(unit, ctx.bombX, ctx.bombY, dt);
+      moveToward(unit, ctx.moveX, ctx.moveY, dt);
       return { planting: false, defusing: false };
     }
     return { planting: false, defusing: false };
@@ -72,17 +67,20 @@ export function updateUnitAI(
     ctx.bombState === BombState.Planted ||
     ctx.bombState === BombState.Defusing
   ) {
-    if (insideSite) {
+    const site = ctx.bombSite ?? ctx.targetBombSite;
+    const nearBomb =
+      distance(unit.x, unit.y, ctx.bombX, ctx.bombY) <= ctx.defuseRadius;
+    if (isInBombSiteWedge(unit.x, unit.y, site) && nearBomb) {
       unit.behavior = AIBehavior.DefuseBomb;
       return { planting: false, defusing: true };
     }
     unit.behavior = AIBehavior.MoveToBombSite;
-    moveToward(unit, ctx.bombX, ctx.bombY, dt);
+    moveToward(unit, ctx.moveX, ctx.moveY, dt);
     return { planting: false, defusing: false };
   }
 
   unit.behavior = AIBehavior.MoveToBombSite;
-  moveToward(unit, ctx.bombX, ctx.bombY, dt);
+  moveToward(unit, ctx.moveX, ctx.moveY, dt);
   return { planting: false, defusing: false };
 }
 

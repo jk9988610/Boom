@@ -1,4 +1,5 @@
 import { GAME_CONFIG } from '@/config/gameConfig';
+import { getBombSiteAnchor } from '@/config/mapRing';
 import { UnitState } from '@/types/game';
 
 /** 炸弹爆炸：按范围消灭单位（全图范围 = 双方全部） */
@@ -26,23 +27,17 @@ export function applyBombExplosionDamage(
   }
 }
 
-/** @deprecated 使用 applyBombExplosionDamage */
-export function killAllUnits(
-  terrorists: UnitState[],
-  counterTerrorists: UnitState[],
-): void {
-  applyBombExplosionDamage(
-    terrorists,
-    counterTerrorists,
-    GAME_CONFIG.mapWidth / 2,
-    GAME_CONFIG.mapHeight / 2,
-  );
-}
-
-export function getBombExplosionCenter(
+export function getBombPositionOrAnchor(
   bombSite: 'A' | 'B' | null,
+  bombX: number,
+  bombY: number,
+  isPlanted: boolean,
 ): { x: number; y: number } {
-  if (bombSite === 'A') return { ...GAME_CONFIG.bombSites.A };
-  if (bombSite === 'B') return { ...GAME_CONFIG.bombSites.B };
+  if (isPlanted && bombX !== 0 && bombY !== 0) {
+    return { x: bombX, y: bombY };
+  }
+  if (bombSite === 'A' || bombSite === 'B') {
+    return getBombSiteAnchor(bombSite);
+  }
   return { x: GAME_CONFIG.mapWidth / 2, y: GAME_CONFIG.mapHeight / 2 };
 }

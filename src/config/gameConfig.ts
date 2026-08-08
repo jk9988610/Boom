@@ -1,8 +1,10 @@
 import {
   CLOCK_ANGLES,
+  getBombSiteAnchor,
   MAP_RING,
   pointOnRing,
 } from '@/config/mapRing';
+import type { BombSiteId } from '@/types/game';
 
 /** 固定横屏逻辑分辨率（与 Phaser 画布一致，单张固定地图） */
 export const GAME_CONFIG = {
@@ -41,14 +43,14 @@ export const GAME_CONFIG = {
     },
   },
 
-  /** 炸弹点：12 点 A / 6 点 B */
+  /** 炸弹点：12 点 A / 6 点 B（锚点，实际炸弹落在装弹者脚下） */
   bombSites: {
-    A: { ...pointOnRing(CLOCK_ANGLES.bombA), label: 'A' },
-    B: { ...pointOnRing(CLOCK_ANGLES.bombB), label: 'B' },
+    A: { ...getBombSiteAnchor('A'), label: 'A' },
+    B: { ...getBombSiteAnchor('B'), label: 'B' },
   },
 
-  /** 炸弹点可视圆 / 安装与拆弹有效范围（像素，须一致） */
-  bombSiteRadius: 56,
+  /** 拆弹须靠近炸弹落点的距离（像素） */
+  bombDefuseRadius: 48,
 
   /** 比赛：5 局 3 胜 */
   matchMaxRounds: 5,
@@ -64,4 +66,4 @@ export const GAME_CONFIG = {
   },
 } as const;
 
-export type BombSiteId = keyof typeof GAME_CONFIG.bombSites;
+export type { BombSiteId };

@@ -1,7 +1,7 @@
-import { GAME_CONFIG } from '@/config/gameConfig';
+import { getBombSiteAnchor } from '@/config/mapRing';
 import { UnitState } from '@/types/game';
 
-/** 匪徒 AI：选择距己方最近的炸弹点（匪家靠左，通常更近 A） */
+/** 匪徒 AI：选择距己方最近的炸弹点 */
 export function pickBombSiteForTerrorists(
   terrorists: UnitState[],
 ): 'A' | 'B' {
@@ -17,8 +17,8 @@ export function pickBombSiteForTerrorists(
   const avgX = sumX / alive.length;
   const avgY = sumY / alive.length;
 
-  const siteA = GAME_CONFIG.bombSites.A;
-  const siteB = GAME_CONFIG.bombSites.B;
+  const siteA = getBombSiteAnchor('A');
+  const siteB = getBombSiteAnchor('B');
   const dxA = avgX - siteA.x;
   const dyA = avgY - siteA.y;
   const dxB = avgX - siteB.x;
