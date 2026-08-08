@@ -52,7 +52,10 @@ export function updateUnitAI(
       ctx.bombState === BombState.Idle ||
       ctx.bombState === BombState.Planting
     ) {
-      if (isInBombSiteWedge(unit.x, unit.y, ctx.targetBombSite)) {
+      if (
+        unit.hasBomb &&
+        isInBombSiteWedge(unit.x, unit.y, ctx.targetBombSite)
+      ) {
         unit.behavior = AIBehavior.PlantBomb;
         return { planting: true, defusing: false };
       }
@@ -100,5 +103,16 @@ export function createSpawnedUnit(team: Team, index: number): UnitState {
     alive: true,
     speed: GAME_CONFIG.unitSpeed,
     behavior: AIBehavior.MoveToBombSite,
+    hasBomb: false,
   };
+}
+
+/** 随机指定一名存活匪徒携带炸弹 */
+export function assignRandomBombCarrier(terrorists: UnitState[]): UnitState | null {
+  for (const u of terrorists) u.hasBomb = false;
+  const alive = terrorists.filter((u) => u.alive);
+  if (alive.length === 0) return null;
+  const carrier = alive[Math.floor(Math.random() * alive.length)];
+  carrier.hasBomb = true;
+  return carrier;
 }

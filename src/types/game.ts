@@ -43,6 +43,8 @@ export interface UnitState {
   alive: boolean;
   speed: number;
   behavior: AIBehavior;
+  /** 匪徒单位：是否携带炸弹（每局随机一名） */
+  hasBomb: boolean;
 }
 
 /** 回合运行时快照 */
